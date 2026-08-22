@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="48" fill="#14213D"/>
+<text x="50" y="62" text-anchor="middle" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="#F7F6F3">NR</text>
+<g stroke="#C98A3D" stroke-width="1.5" fill="none">
+<line x1="38" y1="24" x2="50" y2="16" />
+<line x1="50" y1="16" x2="62" y2="24" />
+</g>
+<circle cx="38" cy="24" r="3" fill="#C98A3D" />
+<circle cx="50" cy="16" r="3" fill="#C98A3D" />
+<circle cx="62" cy="24" r="3" fill="#C98A3D" />
+</svg>
