@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nilesh's Running Journey</title>
+<meta name="claude:search" content="A cheerful personal running dashboard covering every run since 2019. Filter by year to see distance, pace trends, a calendar heatmap, personal highlights, heart rate and a full run log. Warm sunny colours with rounded cards, like a fitness app year-in-review.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito@5/900.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#fff8ef; --card:#ffffff; --ink:#2b2420; --ink2:#6f645c; --line:#f1e6da; --grid:#f3ebe2;
+  --sun:#ffc94d; --coral:#ff7a59; --mint:#4fd1a5; --sky:#7cc4ff;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  --h0:#f3ebe2; --h1:#b6d5f8; --h2:#6aabf1; --h3:#257de0; --h4:#1757ac;
+  --shadow:0 6px 24px rgba(160,110,60,.10);
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme=light])){color-scheme:dark;--bg:#1d1916;--card:#27221e;--ink:#f6eee6;--ink2:#b5a99e;--line:#3a332d;--grid:#342d27;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--h0:#342d27;--h1:#1757ac;--h2:#257de0;--h3:#519ced;--h4:#9dc8f7;--shadow:none}
+}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1d1916;--card:#27221e;--ink:#f6eee6;--ink2:#b5a99e;--line:#3a332d;--grid:#342d27;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--h0:#342d27;--h1:#1757ac;--h2:#257de0;--h3:#519ced;--h4:#9dc8f7;--shadow:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;line-height:1.45}
+.wrap{max-width:1140px;margin:0 auto;padding:28px 20px 60px}
+header.hero{position:relative;overflow:hidden;border-radius:28px;padding:34px 32px 30px;
+  background:linear-gradient(135deg,#ffd36e 0%,#ff9b73 55%,#ff7a8a 100%);color:#2b1a10;box-shadow:var(--shadow)}
+.hero h1{margin:0;font-size:clamp(28px,4.4vw,44px);font-weight:900;letter-spacing:-.5px}
+.hero p{margin:6px 0 0;font-size:17px;max-width:620px;opacity:.85}
+.hero .sunburst{position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,0) 70%)}
+.hero .shoe{position:absolute;right:34px;bottom:18px;font-size:64px;transform:rotate(-12deg);opacity:.9}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 6px;align-items:center}
+.filters span{font-weight:700;color:var(--ink2);margin-right:4px}
+.chip{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;
+  font:700 14px Nunito,sans-serif;cursor:pointer;transition:.15s}
+.chip:hover{border-color:var(--coral)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:16px 0}
+.tile{background:var(--card);border-radius:22px;padding:18px 18px 16px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.tile .lbl{font-size:13px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.6px}
+.tile .val{font-size:32px;font-weight:900;margin-top:2px}
+.tile .val small{font-size:15px;font-weight:700;color:var(--ink2);margin-left:3px}
+.tile .sub{font-size:13px;color:var(--ink2)}
+.tile .emoji{float:right;font-size:22px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}.hero .shoe{display:none}}
+.card{background:var(--card);border-radius:24px;padding:20px 22px;box-shadow:var(--shadow);border:1px solid var(--line);margin-top:16px}
+.card h2{margin:0 0 2px;font-size:20px;font-weight:900}
+.card .note{margin:0 0 12px;color:var(--ink2);font-size:14px}
+.chartbox{position:relative;height:280px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:-4px 0 8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,14px);gap:3px;overflow-x:auto;padding-bottom:6px}
+.heat div{width:14px;height:14px;border-radius:4px;background:var(--h0)}
+.heatwrap{display:flex;gap:8px}
+.daylbl{display:grid;grid-template-rows:repeat(7,14px);gap:3px;font-size:10px;color:var(--ink2)}
+.months{display:flex;font-size:11px;color:var(--ink2);margin-left:30px;margin-bottom:4px;position:relative;height:14px}
+.months span{position:absolute}
+.scale{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--ink2);margin-top:8px}
+.scale div{width:12px;height:12px;border-radius:3px}
+.pbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pb{border-radius:18px;padding:14px 16px;background:var(--bg);border:1px dashed var(--line)}
+.pb .t{font-size:13px;color:var(--ink2);font-weight:700}
+.pb .v{font-size:24px;font-weight:900}
+.pb .d{font-size:13px;color:var(--ink2)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--ink2);font-weight:700;padding:8px 8px;border-bottom:2px solid var(--line);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+td{padding:8px;border-bottom:1px solid var(--line)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--bg);border:1px solid var(--line)}
+.scroll{max-height:380px;overflow:auto}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.act{border-radius:18px;padding:14px;background:var(--bg);text-align:center}
+.act .e{font-size:30px}.act .n{font-weight:900;font-size:22px}.act .k{font-size:13px;color:var(--ink2)}
+.shoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.shoecard{border-radius:20px;border:2px dashed var(--line);padding:22px 14px;text-align:center;color:var(--ink2)}
+.shoecard .e{font-size:40px}
+footer{margin-top:26px;color:var(--ink2);font-size:13px;text-align:center}
+.toggle{background:none;border:none;color:var(--coral);font:700 13px Nunito;cursor:pointer;padding:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="sunburst"></div><div class="shoe">👟</div>
+    <h1>Nilesh's Running Journey</h1>
+    <p id="heroLine">Every kilometre since 2019, in one happy place.</p>
+  </header>
+
+  <div class="filters" id="filters"><span>Show:</span></div>
+
+  <section class="tiles" id="tiles"></section>
+
+  <div class="grid2">
+    <div class="card">
+      <h2 id="volTitle">Kilometres by year</h2>
+      <p class="note" id="volNote">Hover a bar for runs and time.</p>
+      <div class="chartbox"><canvas id="volChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Run lengths</h2>
+      <p class="note">How far your runs usually go.</p>
+      <div class="chartbox"><canvas id="distChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Pace over time</h2>
+    <p class="note">Each dot is one run; faster is higher. The line is your 10-run average.</p>
+    <div class="legend" id="paceLegend"></div>
+    <div class="chartbox" style="height:320px"><canvas id="paceChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2 id="heatTitle">Running calendar</h2>
+    <p class="note">Darker squares are longer runs.</p>
+    <div class="months" id="heatMonths"></div>
+    <div class="heatwrap">
+      <div class="daylbl"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>
+      <div class="heat" id="heat"></div>
+    </div>
+    <div class="scale">Less <div style="background:var(--h0)"></div><div style="background:var(--h1)"></div><div style="background:var(--h2)"></div><div style="background:var(--h3)"></div><div style="background:var(--h4)"></div> More</div>
+  </div>
+
+  <div class="card">
+    <h2>Personal highlights</h2>
+    <p class="note" id="pbNote">Best average pace across a whole run (not split times).</p>
+    <div class="pbs" id="pbs"></div>
+  </div>
+
+  <div class="card" id="hrCard">
+    <h2>Heart rate on recent runs</h2>
+    <p class="note">Average heart rate per run, where your watch recorded it. Lower at the same effort means a stronger aerobic base.</p>
+    <div class="chartbox" style="height:240px"><canvas id="hrChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2>Run log</h2>
+    <p class="note"><span id="logCount"></span> <button class="toggle" id="sortBtn">Newest first ↓</button></p>
+    <div class="scroll"><table id="log"><thead><tr><th>Date</th><th class="num">Km</th><th class="num">Time</th><th class="num">Pace /km</th><th class="num">Avg HR</th><th>Type</th><th>App</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Beyond running</h2>
+    <p class="note">Other workouts logged on Garmin.</p>
+    <div class="acts" id="acts"></div>
+  </div>
+
+  <div class="card">
+    <h2>Shoe closet</h2>
+    <p class="note">Coming soon: every pair, with photos and the kilometres each one carried.</p>
+    <div class="shoes">
+      <div class="shoecard"><div class="e">👟</div>Photos on the way</div>
+      <div class="shoecard"><div class="e">👟</div>Mileage per pair</div>
+      <div class="shoecard"><div class="e">👟</div>Retirement dates</div>
+    </div>
+  </div>
+
+  <footer id="foot"></footer>
+</div>
+
+<script id="runsData" type="text/plain">run_id,date,year,month,source,title,distance_km,duration,duration_s,pace_per_km,pace_s_per_km,avg_cadence_spm,avg_hr_bpm,max_hr_bpm,calories,run_type,elev_gain_m,elev_loss_m,note
+R0001,2019-05-08,2019,2019-05,Nike Run Club (export PDF),Wednesday Evening Run,7.79,0:40:03,2403.0,5:08,308.5,,,,,,,,
+R0002,2019-05-09,2019,2019-05,Nike Run Club (export PDF),Thursday Evening Run,2.91,0:15:12,912.0,5:13,313.4,,,,,,,,
+R0003,2019-05-10,2019,2019-05,Nike Run Club (export PDF),,4.08,0:20:16,1216.0,4:58,298.0,,,,,,,,
+R0004,2019-05-11,2019,2019-05,Nike Run Club (export PDF),,3.12,0:15:07,907.0,4:51,290.7,,,,,,,,
+R0005,2019-05-13,2019,2019-05,Nike Run Club (export PDF),Monday Evening Run,10.5,0:57:07,3427.0,5:26,326.4,,,,,,,,
+R0007,2019-05-15,2019,2019-05,Nike Run Club (export PDF),,2.38,0:11:40,700.0,4:54,294.1,,,,,,,,
+R0008,2019-05-16,2019,2019-05,Nike Run Club (export PDF),Thursday Afternoon Run,12.01,1:00:25,3625.0,5:02,301.8,,,,,,,,
+R0009,2019-05-18,2019,2019-05,Nike Run Club (export PDF),Saturday Evening Run,12.16,1:00:04,3604.0,4:56,296.4,,,,,,,,
+R0011,2019-05-21,2019,2019-05,Nike Run Club (export PDF),Tuesday Evening Run,13.58,1:10:05,4205.0,5:10,309.6,,,,,,,,
+R0012,2019-05-22,2019,2019-05,Nike Run Club (export PDF),Wednesday Evening Run,11.93,1:00:07,3607.0,5:02,302.3,,,,,,,,
+R0013,2019-05-27,2019,2019-05,Nike Run Club (export PDF),,12.29,1:14:19,4459.0,6:03,362.8,,,,,,,,
+R0014,2019-05-29,2019,2019-05,Nike Run Club (export PDF),Wednesday Afternoon Run,13.75,1:10:08,4208.0,5:06,306.0,,,,,,,,
+R0016,2019-06-03,2019,2019-06,Nike Run Club (export PDF),Monday Evening Run,14.07,1:13:17,4397.0,5:12,312.5,,,,,,,,
+R0017,2019-06-13,2019,2019-06,Nike Run Club (export PDF),Thursday Evening Run,14.04,1:12:04,4324.0,5:08,308.0,,,,,,,,
+R0018,2019-06-14,2019,2019-06,Nike Run Club (export PDF),Friday Evening Run,15.45,1:19:50,4790.0,5:10,310.0,,,,,,,,
+R0019,2019-06-19,2019,2019-06,Nike Run Club (export PDF),Wednesday Evening Run,15.88,1:21:02,4862.0,5:06,306.2,,,,,,,,
+R0020,2019-06-20,2019,2019-06,Nike Run Club (export PDF),Thursday Afternoon Run,12.01,1:01:38,3698.0,5:08,307.9,,,,,,,,
+R0021,2019-06-21,2019,2019-06,Nike Run Club (export PDF),Friday Afternoon Run,11.6,1:00:00,3600.0,5:10,310.3,,,,,,,,
+R0022,2019-06-26,2019,2019-06,Nike Run Club (export PDF),Wednesday Evening Run,16.48,1:24:48,5088.0,5:09,308.7,,,,,,,,
+R0023,2019-06-27,2019,2019-06,Nike Run Club (export PDF),Thursday Afternoon Run,13.38,1:08:14,4094.0,5:06,306.0,,,,,,,,
+R0024,2019-07-03,2019,2019-07,Nike Run Club (export PDF),,15.35,1:20:01,4801.0,5:13,312.8,,,,,,,,
+R0025,2019-07-04,2019,2019-07,Nike Run Club (export PDF),Thursday Afternoon Run,8.4,0:45:00,2700.0,5:21,321.4,,,,,,,,
+R0027,2019-07-10,2019,2019-07,Nike Run Club (export PDF),Wednesday Evening Run,14.02,1:14:01,4441.0,5:17,316.8,,,,,,,,
+R0028,2019-07-11,2019,2019-07,Nike Run Club (export PDF),Thursday Evening Run,3.24,0:16:31,991.0,5:06,305.9,,,,,,,,
+R0029,2019-07-12,2019,2019-07,Nike Run Club (export PDF),Friday Evening Run,3.01,0:14:57,897.0,4:58,298.0,,,,,,,,
+R0030,2019-07-17,2019,2019-07,Nike Run Club (export PDF),,11.4,0:59:39,3579.0,5:14,313.9,,,,,,,,
+R0031,2019-07-18,2019,2019-07,Nike Run Club (export PDF),Thursday Afternoon Run,13.01,1:06:28,3988.0,5:06,306.5,,,,,,,,
+R0032,2019-07-19,2019,2019-07,Nike Run Club (export PDF),Friday Afternoon Run,11.31,0:58:01,3481.0,5:08,307.8,,,,,,,,
+R0033,2019-08-13,2019,2019-08,Nike Run Club (export PDF),Tuesday Evening Run,5.6,0:29:52,1792.0,5:20,320.0,,,,,,,,
+R0034,2019-08-14,2019,2019-08,Nike Run Club (export PDF),Wednesday Evening Run,3.14,0:15:55,955.0,5:04,304.1,,,,,,,,
+R0035,2019-08-16,2019,2019-08,Nike Run Club (export PDF),Friday Afternoon Run,1.24,0:06:22,382.0,5:08,308.1,,,,,,,,
+R0036,2019-08-21,2019,2019-08,Nike Run Club (export PDF),Wednesday Evening Run,3.01,0:15:30,930.0,5:09,309.0,,,,,,,,
+R0037,2019-08-27,2019,2019-08,Nike Run Club (export PDF),Tuesday Evening Run,4.02,0:19:54,1194.0,4:57,297.0,,,,,,,,
+R0038,2019-09-11,2019,2019-09,Nike Run Club (export PDF),Wednesday Afternoon Run,11.31,1:00:00,3600.0,5:18,318.3,,,,,,,,
+R0039,2019-09-13,2019,2019-09,Nike Run Club (export PDF),Friday Afternoon Run,14.01,1:11:32,4292.0,5:06,306.4,,,,,,,,
+R0040,2019-10-16,2019,2019-10,Nike Run Club (export PDF),Wednesday Afternoon Run,7.21,0:40:01,2401.0,5:33,333.0,,,,,,,,
+R0041,2019-11-06,2019,2019-11,Nike Run Club (export PDF),Wednesday Afternoon Run,6.17,0:35:16,2116.0,5:43,342.9,,,,,,,,
+R0042,2019-11-19,2019,2019-11,Nike Run Club (export PDF),Tuesday Afternoon Run,11.0,0:59:41,3581.0,5:26,325.5,,,,,,,,
+R0043,2019-11-21,2019,2019-11,Nike Run Club (export PDF),Thursday Afternoon Run,11.01,0:59:38,3578.0,5:25,325.0,,,,,,,,
+R0044,2020-01-11,2020,2020-01,Nike Run Club (export PDF),Saturday Morning Run India,9.0,0:53:28,3208.0,5:56,356.4,,,,,,,,
+R0045,2020-01-12,2020,2020-01,Nike Run Club (export PDF),Sunday Morning Run,10.01,0:56:20,3380.0,5:38,337.7,,,,,,,,
+R0046,2020-01-22,2020,2020-01,Nike Run Club (export PDF),Wednesday Morning Run,11.27,1:05:36,3936.0,5:49,349.2,,,,,,,,
+R0047,2020-01-27,2020,2020-01,Nike Run Club (export PDF),Monday Evening Run,11.0,1:04:13,3853.0,5:50,350.3,,,,,,,,
+R0048,2020-01-28,2020,2020-01,Nike Run Club (export PDF),Tuesday Evening Run,7.31,0:41:24,2484.0,5:40,339.8,,,,,,,,
+R0049,2020-01-29,2020,2020-01,Nike Run Club (export PDF),Wednesday Evening Run,9.01,0:50:57,3057.0,5:39,339.3,,,,,,,,
+R0050,2020-01-31,2020,2020-01,Nike Run Club (export PDF),Friday Evening Run,7.86,0:43:34,2614.0,5:33,332.6,,,,,,,,
+R0051,2020-02-03,2020,2020-02,Nike Run Club (export PDF),Monday Evening Run,10.01,0:57:50,3470.0,5:47,346.7,,,,,,,,
+R0052,2020-02-06,2020,2020-02,Nike Run Club (export PDF),Thursday Evening Run,9.01,0:50:58,3058.0,5:39,339.4,,,,,,,,
+R0053,2020-02-07,2020,2020-02,Nike Run Club (export PDF),Friday Evening Run,10.37,0:57:49,3469.0,5:34,334.5,,,,,,,,
+R0054,2020-02-08,2020,2020-02,Nike Run Club (export PDF),Saturday Evening Run,11.01,1:02:20,3740.0,5:40,339.7,,,,,,,,
+R0055,2020-02-09,2020,2020-02,Nike Run Club (export PDF),Sunday Evening Run,10.01,0:55:36,3336.0,5:33,333.3,,,,,,,,
+R0056,2020-02-10,2020,2020-02,Nike Run Club (export PDF),Monday Evening Run,10.01,0:55:23,3323.0,5:32,332.0,,,,,,,,
+R0057,2020-06-08,2020,2020-06,Nike Run Club (export PDF),Monday Evening Run,3.34,0:30:03,1803.0,9:00,539.8,,,,,,,,
+R0058,2020-06-09,2020,2020-06,Nike Run Club (export PDF),Tuesday Evening Run,3.49,0:30:01,1801.0,8:36,516.0,,,,,,,,
+R0059,2020-06-10,2020,2020-06,Nike Run Club (export PDF),Wednesday Evening Run,3.97,0:33:20,2000.0,8:24,503.8,,,,,,,,
+R0060,2020-06-25,2020,2020-06,Nike Run Club (export PDF),Thursday Evening Run,4.2,0:35:01,2101.0,8:20,500.2,,,,,,,,
+R0061,2020-06-26,2020,2020-06,Nike Run Club (export PDF),Friday Evening Run,5.0,0:41:11,2471.0,8:14,494.2,,,,,,,,
+R0062,2020-06-29,2020,2020-06,Nike Run Club (export PDF),Monday Evening Run,5.12,0:38:00,2280.0,7:25,445.3,,,,,,,,
+R0063,2020-07-02,2020,2020-07,Nike Run Club (export PDF),Thursday Evening Run,6.24,0:47:01,2821.0,7:32,452.1,,,,,,,,
+R0064,2020-07-08,2020,2020-07,Nike Run Club (export PDF),Wednesday Evening Run,5.66,0:46:08,2768.0,8:09,489.0,,,,,,,,
+R0065,2020-07-13,2020,2020-07,Nike Run Club (export PDF),Monday Evening Run,5.52,0:40:52,2452.0,7:24,444.2,,,,,,,,
+R0066,2020-07-14,2020,2020-07,Nike Run Club (export PDF),Tuesday Evening Run,6.0,0:45:14,2714.0,7:32,452.3,,,,,,,,
+R0067,2020-07-15,2020,2020-07,Nike Run Club (export PDF),Wednesday Evening Run,5.01,0:37:41,2261.0,7:31,451.3,,,,,,,,
+R0068,2020-07-16,2020,2020-07,Nike Run Club (export PDF),Thursday Evening Run,6.01,0:45:00,2700.0,7:29,449.3,,,,,,,,
+R0069,2020-07-20,2020,2020-07,Nike Run Club (export PDF),Monday Evening Run,5.01,0:34:54,2094.0,6:58,418.0,,,,,,,,
+R0070,2020-09-22,2020,2020-09,Nike Run Club (export PDF),Tuesday Evening Run,5.0,0:36:23,2183.0,7:17,436.6,,,,,,,,
+R0071,2020-09-23,2020,2020-09,Nike Run Club (export PDF),Wednesday Evening Run,4.89,0:35:22,2122.0,7:14,433.9,,,,,,,,
+R0072,2020-10-05,2020,2020-10,Nike Run Club (export PDF),Monday Evening Run,4.71,0:33:00,1980.0,7:00,420.4,,,,,,,,
+R0073,2020-10-06,2020,2020-10,Nike Run Club (export PDF),Tuesday Evening Run,4.91,0:33:38,2018.0,6:51,411.0,,,,,,,,
+R0074,2020-10-08,2020,2020-10,Nike Run Club (export PDF),Thursday Evening Run,5.0,0:33:13,1993.0,6:39,398.6,,,,,,,,
+R0075,2020-10-13,2020,2020-10,Nike Run Club (export PDF),Day 1,6.07,0:39:50,2390.0,6:34,393.7,,,,,,,,
+R0076,2020-10-14,2020,2020-10,Nike Run Club (export PDF),Day 2,5.01,0:34:14,2054.0,6:50,410.0,,,,,,,,
+R0077,2020-10-17,2020,2020-10,Nike Run Club (export PDF),Day 3,5.0,0:33:02,1982.0,6:36,396.4,,,,,,,,
+R0078,2020-10-18,2020,2020-10,Nike Run Club (export PDF),Day 4,5.0,0:32:18,1938.0,6:28,387.6,,,,,,,,
+R0079,2020-10-21,2020,2020-10,Nike Run Club (export PDF),Day 5,5.01,0:32:44,1964.0,6:32,392.0,,,,,,,,
+R0080,2021-04-07,2021,2021-04,Nike Run Club (export PDF),Wednesday Evening Run,3.3,0:24:40,1480.0,7:28,448.5,,,,,,,,
+R0081,2021-04-08,2021,2021-04,Nike Run Club (export PDF),Thursday Evening Run,4.01,0:29:44,1784.0,7:25,444.9,,,,,,,,
+R0082,2021-06-21,2021,2021-06,Nike Run Club (export PDF),Monday Evening Run,3.01,0:23:03,1383.0,7:40,459.5,,,,,,,,
+R0083,2021-06-22,2021,2021-06,Nike Run Club (export PDF),Tuesday Evening Run,3.01,0:21:54,1314.0,7:16,436.5,,,,,,,,
+R0084,2021-06-26,2021,2021-06,Nike Run Club (export PDF),Saturday Evening Run,3.76,0:30:01,1801.0,7:59,479.0,,,,,,,,
+R0085,2021-07-01,2021,2021-07,Nike Run Club (export PDF),Thursday Evening Run,4.0,0:29:59,1799.0,7:30,449.8,,,,,,,,
+R0086,2021-07-02,2021,2021-07,Nike Run Club (export PDF),Friday Evening Run,4.01,0:29:41,1781.0,7:24,444.1,,,,,,,,
+R0087,2021-07-03,2021,2021-07,Nike Run Club (export PDF),Saturday Evening Run,4.0,0:29:57,1797.0,7:29,449.2,,,,,,,,
+R0088,2021-10-05,2021,2021-10,Nike Run Club (export PDF),Tuesday Evening Run,4.0,0:31:38,1898.0,7:54,474.5,,,,,,,,
+R0089,2021-10-06,2021,2021-10,Nike Run Club (export PDF),Wednesday Evening Run,4.0,0:31:11,1871.0,7:48,467.8,,,,,,,,
+R0090,2021-10-07,2021,2021-10,Nike Run Club (export PDF),Thursday Evening Run,4.01,0:29:08,1748.0,7:16,435.9,,,,,,,,
+R0091,2021-10-12,2021,2021-10,Nike Run Club (export PDF),Tuesday Evening Run,4.01,0:31:34,1894.0,7:52,472.3,,,,,,,,
+R0092,2021-10-13,2021,2021-10,Nike Run Club (export PDF),Wednesday Evening Run,4.01,0:30:24,1824.0,7:35,454.9,,,,,,,,
+R0093,2021-10-14,2021,2021-10,Nike Run Club (export PDF),Thursday Evening Run,4.0,0:29:56,1796.0,7:29,449.0,,,,,,,,
+R0094,2021-10-19,2021,2021-10,Nike Run Club (export PDF),Tuesday Evening Run,4.0,0:31:48,1908.0,7:57,477.0,,,,,,,,
+R0095,2021-10-21,2021,2021-10,Nike Run Club (export PDF),Thursday Morning Run,4.02,0:32:28,1948.0,8:05,484.6,,,,,,,,
+R0096,2023-02-14,2023,2023-02,Nike Run Club (export PDF),Tuesday Evening Run,3.51,0:24:22,1462.0,6:56,416.5,,,,,,,,
+R0097,2023-02-15,2023,2023-02,Nike Run Club (export PDF),Wednesday Evening Run,3.8,0:26:35,1595.0,7:00,419.7,,,,,,,,
+R0098,2023-03-27,2023,2023-03,Nike Run Club (export PDF),Monday Evening Run,4.21,0:28:29,1709.0,6:46,405.9,,,,,,,,
+R0099,2023-03-28,2023,2023-03,Nike Run Club (export PDF),Tuesday Evening Run,4.02,0:25:36,1536.0,6:22,382.1,,,,,,,,
+R0100,2023-04-03,2023,2023-04,Nike Run Club (export PDF),Monday Evening Run,4.22,0:28:35,1715.0,6:46,406.4,,,,,,,,
+R0101,2023-04-04,2023,2023-04,Nike Run Club (export PDF),Tuesday Evening Run,4.25,0:28:08,1688.0,6:37,397.2,,,,,,,,
+R0102,2023-04-10,2023,2023-04,Nike Run Club (export PDF),Monday Evening Run,4.21,0:29:16,1756.0,6:57,417.1,,,,,,,,
+R0103,2023-04-11,2023,2023-04,Nike Run Club (export PDF),Tuesday Evening Run,4.26,0:28:12,1692.0,6:37,397.2,,,,,,,,
+R0104,2023-04-12,2023,2023-04,Nike Run Club (export PDF),Wednesday Evening Run,4.22,0:28:22,1702.0,6:43,403.3,,,,,,,,
+R0105,2023-04-13,2023,2023-04,Nike Run Club (export PDF),Thursday Evening Run,4.22,0:28:16,1696.0,6:42,401.9,,,,,,,,
+R0106,2023-04-19,2023,2023-04,Nike Run Club (export PDF),Wednesday Evening Run,5.31,0:36:52,2212.0,6:57,416.6,,,,,,,,
+R0107,2023-04-21,2023,2023-04,Nike Run Club (export PDF),Friday Evening Run,6.02,0:41:21,2481.0,6:52,412.1,,,,,,,,
+R0108,2023-04-24,2023,2023-04,Nike Run Club (export PDF),Monday Evening Run,5.3,0:35:04,2104.0,6:37,397.0,,,,,,,,
+R0109,2023-04-25,2023,2023-04,Nike Run Club (export PDF),Tuesday Evening Run,6.14,0:40:00,2400.0,6:31,390.9,,,,,,,,
+R0110,2023-04-27,2023,2023-04,Nike Run Club (export PDF),Thursday Evening Run,6.13,0:40:00,2400.0,6:32,391.5,,,,,,,,
+R0111,2023-05-15,2023,2023-05,Nike Run Club (export PDF),Monday Evening Run,4.24,0:30:02,1802.0,7:05,425.0,,,,,,,,
+R0112,2023-05-16,2023,2023-05,Nike Run Club (export PDF),Tuesday Evening Run,4.22,0:27:16,1636.0,6:28,387.7,,,,,,,,
+R0113,2023-05-18,2023,2023-05,Nike Run Club (export PDF),Thursday Evening Run,5.24,0:34:59,2099.0,6:41,400.6,,,,,,,,
+R0114,2023-05-23,2023,2023-05,Nike Run Club (export PDF),Tuesday Evening Run,5.0,0:34:25,2065.0,6:53,413.0,,,,,,,,
+R0115,2023-05-25,2023,2023-05,Nike Run Club (export PDF),Thursday Evening Run,5.01,0:34:45,2085.0,6:56,416.2,,,,,,,,
+R0116,2023-05-29,2023,2023-05,Nike Run Club (export PDF),Monday Evening Run,5.0,0:33:25,2005.0,6:41,401.0,,,,,,,,
+R0117,2023-05-30,2023,2023-05,Nike Run Club (export PDF),Tuesday Evening Run,4.23,0:36:00,2160.0,8:31,510.6,,,,,,,,
+R0118,2023-07-17,2023,2023-07,Nike Run Club (export PDF),Monday Morning Run,1.77,0:15:13,913.0,8:36,515.8,,,,,,,,
+R0119,2023-07-18,2023,2023-07,Nike Run Club (export PDF),Tuesday Morning Run,3.0,0:21:39,1299.0,7:13,433.0,,,,,,,,
+R0120,2023-07-24,2023,2023-07,Nike Run Club (export PDF),Monday Morning Run,4.12,0:28:12,1692.0,6:51,410.7,,,,,,,,
+R0121,2023-07-25,2023,2023-07,Nike Run Club (export PDF),Tuesday Morning Run,4.07,0:27:00,1620.0,6:38,398.0,,,,,,,,
+R0122,2023-07-27,2023,2023-07,Nike Run Club (export PDF),Thursday Morning Run,4.15,0:27:00,1620.0,6:30,390.4,,,,,,,,
+R0123,2023-07-28,2023,2023-07,Nike Run Club (export PDF),Friday Morning Run,4.16,0:27:34,1654.0,6:38,397.6,,,,,,,,
+R0124,2023-08-22,2023,2023-08,Nike Run Club (export PDF),Tuesday Evening Run,5.13,0:35:37,2137.0,6:57,416.6,,,,,,,,
+R0125,2023-08-24,2023,2023-08,Nike Run Club (export PDF),Thursday Evening Run,5.22,0:34:36,2076.0,6:38,397.7,,,,,,,,
+R0126,2023-08-25,2023,2023-08,Nike Run Club (export PDF),Friday Evening Run,5.34,0:33:45,2025.0,6:19,379.2,,,,,,,,
+R0127,2023-08-28,2023,2023-08,Nike Run Club (export PDF),Monday Evening Run,6.08,0:40:50,2450.0,6:43,403.0,,,,,,,,
+R0128,2023-08-29,2023,2023-08,Nike Run Club (export PDF),Tuesday Evening Run,6.02,0:39:39,2379.0,6:35,395.2,,,,,,,,
+R0129,2023-08-31,2023,2023-08,Nike Run Club (export PDF),Thursday Evening Run,6.03,0:40:04,2404.0,6:39,398.7,,,,,,,,
+R0130,2023-09-06,2023,2023-09,Nike Run Club (export PDF),Wednesday Evening Run,6.01,0:41:40,2500.0,6:56,416.0,,,,,,,,
+R0131,2023-09-07,2023,2023-09,Nike Run Club (export PDF),Thursday Evening Run,6.03,0:39:57,2397.0,6:38,397.5,,,,,,,,
+R0132,2023-09-08,2023,2023-09,Nike Run Club (export PDF),Friday Evening Run,6.13,0:39:50,2390.0,6:30,389.9,,,,,,,,
+R0133,2023-09-11,2023,2023-09,Nike Run Club (export PDF),Monday Evening Run,7.29,0:47:07,2827.0,6:28,387.8,,,,,,,,
+R0134,2023-09-12,2023,2023-09,Nike Run Club (export PDF),Tuesday Evening Run,7.16,0:45:31,2731.0,6:21,381.4,,,,,,,,
+R0135,2023-09-14,2023,2023-09,Nike Run Club (export PDF),Thursday Evening Run,7.4,0:46:43,2803.0,6:19,378.8,,,,,,,,
+R0136,2023-09-15,2023,2023-09,Nike Run Club (export PDF),Friday Evening Run,7.53,0:47:18,2838.0,6:17,376.9,,,,,,,,
+R0137,2023-09-18,2023,2023-09,Nike Run Club (export PDF),Monday Evening Run,8.21,0:50:27,3027.0,6:09,368.7,,,,,,,,
+R0138,2023-09-19,2023,2023-09,Nike Run Club (export PDF),Tuesday Evening Run,8.1,0:50:50,3050.0,6:16,376.5,,,,,,,,
+R0139,2023-09-21,2023,2023-09,Nike Run Club (export PDF),Thursday Evening Run,8.41,0:53:02,3182.0,6:18,378.4,,,,,,,,
+R0140,2023-09-25,2023,2023-09,Nike Run Club (export PDF),Monday Evening Run,9.15,0:56:54,3414.0,6:13,373.1,,,,,,,,
+R0141,2023-09-26,2023,2023-09,Nike Run Club (export PDF),Tuesday Evening Run,9.2,0:56:14,3374.0,6:07,366.7,,,,,,,,
+R0142,2023-09-28,2023,2023-09,Nike Run Club (export PDF),Thursday Evening Run,9.29,1:00:56,3656.0,6:34,393.5,,,,,,,,
+R0143,2023-10-01,2023,2023-10,Nike Run Club (export PDF),Sunday Morning Run,6.63,0:43:18,2598.0,6:32,391.9,,,,,,,,
+R0144,2023-10-02,2023,2023-10,Nike Run Club (export PDF),Monday Evening Run,8.3,0:54:27,3267.0,6:34,393.6,,,,,,,,
+R0145,2023-10-04,2023,2023-10,Nike Run Club (export PDF),Wednesday Evening Run,8.51,0:54:06,3246.0,6:21,381.4,,,,,,,,
+R0146,2023-10-05,2023,2023-10,Nike Run Club (export PDF),Thursday Evening Run,6.63,0:41:26,2486.0,6:15,375.0,,,,,,,,
+R0147,2023-10-06,2023,2023-10,Nike Run Club (export PDF),Friday Evening Run,6.7,0:42:38,2558.0,6:22,381.8,,,,,,,,
+R0148,2023-10-11,2023,2023-10,Nike Run Club (export PDF),Wednesday Evening Run,8.61,0:54:33,3273.0,6:20,380.1,,,,,,,,
+R0149,2023-10-12,2023,2023-10,Nike Run Club (export PDF),Thursday Evening Run,9.79,1:00:05,3605.0,6:08,368.2,,,,,,,,
+R0150,2023-10-13,2023,2023-10,Nike Run Club (export PDF),Friday Evening Run,7.02,0:42:49,2569.0,6:06,366.0,,,,,,,,
+R0151,2023-10-16,2023,2023-10,Nike Run Club (export PDF),Monday Evening Run,10.08,1:02:47,3767.0,6:14,373.7,,,,,,,,
+R0152,2023-10-17,2023,2023-10,Nike Run Club (export PDF),Tuesday Evening Run,7.72,0:47:57,2877.0,6:13,372.7,,,,,,,,
+R0153,2023-10-19,2023,2023-10,Nike Run Club (export PDF),Thursday Evening Run,10.05,1:02:45,3765.0,6:15,374.6,,,,,,,,
+R0154,2023-10-23,2023,2023-10,Nike Run Club (export PDF),Monday Evening Run,10.23,1:04:28,3868.0,6:18,378.1,,,,,,,,
+R0155,2023-10-24,2023,2023-10,Nike Run Club (export PDF),Tuesday Evening Run,10.15,1:03:54,3834.0,6:18,377.7,,,,,,,,
+R0156,2023-10-25,2023,2023-10,Nike Run Club (export PDF),Wednesday Evening Run,3.28,0:21:20,1280.0,6:30,390.2,,,,,,,,
+R0157,2023-10-26,2023,2023-10,Nike Run Club (export PDF),Thursday Evening Run,10.51,1:05:55,3955.0,6:16,376.3,,,,,,,,
+R0158,2023-11-02,2023,2023-11,Nike Run Club (export PDF),Thursday Evening Run,8.16,0:52:11,3131.0,6:24,383.7,,,,,,,,
+R0159,2024-01-27,2024,2024-01,Nike Run Club (export PDF),Saturday Morning Run,3.68,0:26:42,1602.0,7:15,435.3,,,,,,,,
+R0160,2024-02-22,2024,2024-02,Adidas Running (likely),,6.238,0:40:54,2454.0,6:33,393.4,153.0,,,,,29.0,31.0,
+R0161,2024-02-26,2024,2024-02,Adidas Running (likely),,8.225,0:52:00,3120.0,6:19,379.3,157.0,,,,,34.0,36.0,
+R0162,2024-03-04,2024,2024-03,Adidas Running (likely),,8.594,0:58:31,3511.0,6:48,408.5,153.0,,,,,37.0,39.0,
+R0163,2024-03-05,2024,2024-03,Adidas Running (likely),,10.251,1:03:14,3794.0,6:10,370.1,161.0,,,,,37.0,39.0,
+R0164,2024-03-07,2024,2024-03,Adidas Running (likely),,10.016,0:59:53,3593.0,5:59,358.7,162.0,,,,,,,
+R0165,2024-03-11,2024,2024-03,Adidas Running (likely),,6.222,0:38:35,2315.0,6:12,372.1,158.0,,,,,28.0,30.0,
+R0166,2024-03-12,2024,2024-03,Adidas Running (likely),,10.0,0:58:50,3530.0,5:53,353.0,164.0,,,,,,,
+R0167,2024-03-13,2024,2024-03,Adidas Running (likely),,5.997,0:33:55,2035.0,5:39,339.3,164.0,,,,,,,
+R0168,2024-03-25,2024,2024-03,Adidas Running (likely),,6.273,0:37:31,2251.0,5:59,358.8,161.0,,,,,23.0,26.0,
+R0169,2024-03-26,2024,2024-03,Adidas Running (likely),,6.323,0:35:59,2159.0,5:42,341.5,165.0,,,,,23.0,25.0,
+R0170,2024-03-27,2024,2024-03,Adidas Running (likely),,10.004,0:56:52,3412.0,5:41,341.1,167.0,,,,,,,
+R0171,2024-04-01,2024,2024-04,Adidas Running (likely),,10.005,0:59:44,3584.0,5:58,358.2,162.0,,,,,,,
+R0172,2024-04-08,2024,2024-04,Adidas Running (likely),,10.191,1:03:06,3786.0,6:12,371.5,159.0,,,,,61.0,64.0,
+R0174,2024-04-09,2024,2024-04,Adidas Running (likely),,6.974,0:42:22,2542.0,6:04,364.5,163.0,,,,,28.0,34.0,
+R0175,2024-04-15,2024,2024-04,Adidas Running (likely),,12.01,1:11:48,4308.0,5:59,358.7,161.0,,,,,,,
+R0176,2024-04-16,2024,2024-04,Adidas Running (likely),,10.022,0:58:14,3494.0,5:49,348.6,164.0,,,,,,,
+R0177,2024-04-18,2024,2024-04,Adidas Running (likely),,8.004,0:45:48,2748.0,5:43,343.3,165.0,,,,,,,
+R0178,2024-04-22,2024,2024-04,Adidas Running (likely),,10.002,0:59:50,3590.0,5:59,358.9,160.0,,,,,,,
+R0179,2024-04-23,2024,2024-04,Adidas Running (likely),,6.131,0:40:21,2421.0,6:35,394.9,159.0,,,,,15.0,17.0,
+R0180,2024-04-25,2024,2024-04,Adidas Running (likely),,8.003,0:45:02,2702.0,5:38,337.6,164.0,,,,,,,
+R0182,2024-04-30,2024,2024-04,Adidas Running (likely),,9.998,0:56:32,3392.0,5:39,339.3,164.0,,,,,,,
+R0183,2024-05-02,2024,2024-05,Adidas Running (likely),,8.006,0:44:55,2695.0,5:37,336.6,164.0,,,,,,,
+R0184,2024-05-06,2024,2024-05,Adidas Running (likely),,10.001,0:56:38,3398.0,5:40,339.8,162.0,,,,,,,
+R0185,2024-05-07,2024,2024-05,Adidas Running (likely),,6.004,0:32:01,1921.0,5:20,320.0,165.0,,,,,,,
+R0187,2024-05-09,2024,2024-05,Adidas Running (likely),,6.339,0:35:01,2101.0,5:31,331.4,164.0,,,,,,,
+R0188,2024-05-10,2024,2024-05,Adidas Running (likely),,6.005,0:32:43,1963.0,5:27,326.9,165.0,,,,,,,
+R0189,2024-05-13,2024,2024-05,Adidas Running (likely),,10.011,0:56:42,3402.0,5:40,339.8,165.0,,,,,,,
+R0190,2024-05-14,2024,2024-05,Adidas Running (likely),,6.01,0:32:33,1953.0,5:25,325.0,165.0,,,,,,,
+R0191,2024-05-17,2024,2024-05,Adidas Running (likely),,10.002,0:54:07,3247.0,5:25,324.6,170.0,,,,,,,
+R0192,2024-05-22,2024,2024-05,Adidas Running (likely),,6.474,0:40:56,2456.0,6:19,379.4,158.0,,,,,,,
+R0193,2024-05-23,2024,2024-05,Adidas Running (likely),,10.002,0:58:10,3490.0,5:49,348.9,162.0,,,,,,,
+R0194,2024-05-27,2024,2024-05,Adidas Running (likely),,9.032,0:51:02,3062.0,5:39,339.0,162.0,,,,,,,
+R0195,2024-05-30,2024,2024-05,Adidas Running (likely),,6.356,0:37:03,2223.0,5:50,349.7,160.0,,,,,,,
+R0196,2024-06-03,2024,2024-06,Adidas Running (likely),,10.007,0:55:37,3337.0,5:34,333.5,162.0,,,,,,,
+R0197,2024-06-04,2024,2024-06,Adidas Running (likely),,6.284,0:35:09,2109.0,5:36,335.6,165.0,,,,,,,
+R0198,2024-06-10,2024,2024-06,Adidas Running (likely),,10.353,0:58:15,3495.0,5:38,337.6,163.0,,,,,,,
+R0199,2024-06-11,2024,2024-06,Adidas Running (likely),,6.159,0:33:38,2018.0,5:28,327.7,166.0,,,,,,,
+R0200,2024-06-14,2024,2024-06,Adidas Running (likely),,8.141,0:46:43,2803.0,5:44,344.3,162.0,,,,,,,
+R0202,2024-06-25,2024,2024-06,Adidas Running (likely),,6.06,0:34:44,2084.0,5:44,343.9,161.0,,,,,,,
+R0203,2024-06-26,2024,2024-06,Adidas Running (likely),,11.009,1:00:45,3645.0,5:31,331.1,166.0,,,,,,,
+R0204,2024-06-28,2024,2024-06,Adidas Running (likely),,4.01,0:22:17,1337.0,5:33,333.4,159.0,,,,,,,
+R0207,2024-08-01,2024,2024-08,Adidas Running (likely),,4.845,0:25:45,1545.0,5:19,318.9,,,,,,18.0,17.0,
+R0208,2024-08-06,2024,2024-08,Adidas Running (likely),,4.001,0:23:25,1405.0,5:51,351.2,157.0,,,,,9.0,7.0,
+R0209,2024-08-08,2024,2024-08,Adidas Running (likely),,4.0,0:23:56,1436.0,5:59,359.0,158.0,,,,,9.0,7.0,
+R0210,2024-08-12,2024,2024-08,Adidas Running (likely),,6.687,0:39:01,2341.0,5:50,350.1,160.0,,,,,19.0,19.0,
+R0211,2024-08-13,2024,2024-08,Adidas Running (likely),,6.534,0:39:07,2347.0,5:59,359.2,160.0,,,,,19.0,18.0,
+R0212,2024-08-15,2024,2024-08,Adidas Running (likely),,10.003,0:57:37,3457.0,5:46,345.6,164.0,,,,,33.0,33.0,
+R0213,2024-08-19,2024,2024-08,Adidas Running (likely),,8.007,0:47:18,2838.0,5:54,354.4,164.0,,,,,26.0,25.0,
+R0214,2024-08-20,2024,2024-08,Adidas Running (likely),,6.448,0:39:20,2360.0,6:06,366.0,162.0,,,,,21.0,20.0,
+R0215,2024-08-22,2024,2024-08,Adidas Running (likely),,8.294,0:50:21,3021.0,6:04,364.2,162.0,,,,,27.0,26.0,
+R0216,2024-08-26,2024,2024-08,Adidas Running (likely),,8.364,0:48:50,2930.0,5:50,350.3,166.0,,,,,27.0,25.0,
+R0218,2024-08-29,2024,2024-08,Adidas Running (likely),,10.213,0:57:44,3464.0,5:39,339.2,166.0,,,,,33.0,32.0,
+R0219,2024-09-03,2024,2024-09,Adidas Running (likely),,10.192,1:00:22,3622.0,5:55,355.4,162.0,,,,,33.0,32.0,
+R0220,2024-09-04,2024,2024-09,Adidas Running (likely),,6.006,0:33:27,2007.0,5:34,334.2,165.0,,,,,20.0,18.0,
+R0221,2024-09-09,2024,2024-09,Adidas Running (likely),,10.228,0:57:29,3449.0,5:37,337.2,165.0,,,,,34.0,32.0,
+R0222,2024-09-10,2024,2024-09,Adidas Running (likely),,8.339,0:46:01,2761.0,5:31,331.1,166.0,,,,,26.0,25.0,
+R0223,2024-09-11,2024,2024-09,Adidas Running (likely),,6.401,0:34:37,2077.0,5:24,324.5,168.0,,,,,20.0,19.0,
+R0224,2024-09-13,2024,2024-09,Adidas Running (likely),,7.078,0:40:01,2401.0,5:39,339.2,162.0,,,,,20.0,18.0,
+R0225,2024-09-16,2024,2024-09,Adidas Running (likely),,10.622,1:00:01,3601.0,5:39,339.0,165.0,,,,,33.0,32.0,
+R0227,2024-09-18,2024,2024-09,Adidas Running (likely),,8.405,0:46:54,2814.0,5:35,334.8,166.0,,,,,27.0,25.0,
+R0228,2024-09-23,2024,2024-09,Adidas Running (likely),,6.457,0:37:01,2221.0,5:44,344.0,164.0,,,,,20.0,18.0,
+R0229,2024-09-25,2024,2024-09,Adidas Running (likely),,10.003,0:57:31,3451.0,5:45,345.0,163.0,,,,,46.0,47.0,
+R0230,2024-09-26,2024,2024-09,Adidas Running (likely),,4.791,0:35:01,2101.0,7:18,438.5,,,,,,18.0,18.0,
+R0231,2024-09-27,2024,2024-09,Adidas Running (likely),,10.002,0:54:47,3287.0,5:29,328.6,167.0,,,,,34.0,32.0,
+R0232,2024-09-30,2024,2024-09,Adidas Running (likely),,8.057,0:45:09,2709.0,5:36,336.2,165.0,,,,,21.0,19.0,
+R0233,2024-10-01,2024,2024-10,Adidas Running (likely),,6.011,0:31:15,1875.0,5:12,311.9,170.0,,,,,20.0,18.0,
+R0234,2024-10-04,2024,2024-10,Adidas Running (likely),,10.003,0:52:22,3142.0,5:14,314.1,171.0,,,,,,,
+R0235,2024-10-07,2024,2024-10,Adidas Running (likely),,6.372,0:35:01,2101.0,5:30,329.7,169.0,,,,,20.0,19.0,
+R0236,2024-10-09,2024,2024-10,Adidas Running (likely),,10.666,1:00:06,3606.0,5:38,338.1,165.0,,,,,31.0,32.0,
+R0237,2024-10-16,2024,2024-10,Adidas Running (likely),,8.158,0:46:04,2764.0,5:39,338.8,165.0,,,,,23.0,21.0,
+R0238,2024-10-17,2024,2024-10,Adidas Running (likely),,10.242,0:55:01,3301.0,5:22,322.3,169.0,,,,,33.0,32.0,
+R0239,2024-10-21,2024,2024-10,Adidas Running (likely),,8.548,0:48:02,2882.0,5:37,337.2,164.0,,,,,34.0,36.0,
+R0240,2024-10-22,2024,2024-10,Adidas Running (likely),,8.029,0:42:51,2571.0,5:20,320.2,168.0,,,,,27.0,25.0,
+R0241,2024-10-23,2024,2024-10,Adidas Running (likely),,6.03,0:32:52,1972.0,5:27,327.0,167.0,,,,,28.0,24.0,
+R0242,2024-10-30,2024,2024-10,Adidas Running (likely),,6.0,0:33:19,1999.0,5:33,333.2,164.0,,,,,20.0,18.0,
+R0243,2024-10-31,2024,2024-10,Adidas Running (likely),,10.022,0:47:33,2853.0,4:45,284.7,,,,,,30.0,33.0,No cadence recorded; 4:45/km confirmed as a real run
+R0244,2024-11-12,2024,2024-11,Adidas Running (likely),,6.015,0:33:42,2022.0,5:36,336.2,165.0,,,,,20.0,19.0,
+R0245,2024-11-16,2024,2024-11,Adidas Running (likely),,6.212,0:34:46,2086.0,5:36,335.8,166.0,,,,,23.0,24.0,
+R0246,2025-01-22,2025,2025-01,Adidas Running (likely),,4.014,0:23:48,1428.0,5:56,355.8,146.0,,,,,,,
+R0247,2025-01-23,2025,2025-01,Adidas Running (likely),,6.002,0:36:16,2176.0,6:02,362.5,149.0,,,,,,,
+R0248,2025-04-14,2025,2025-04,Adidas Running (likely),,4.131,0:31:59,1919.0,7:44,464.5,143.0,,,,,32.0,40.0,
+R0249,2025-05-29,2025,2025-05,Adidas Running (likely),,5.222,0:34:19,2059.0,6:34,394.3,,,,,,28.0,29.0,
+R0250,2025-07-29,2025,2025-07,Adidas Running (likely),,4.004,0:30:01,1801.0,7:30,449.8,142.0,,,,,12.0,11.0,
+R0251,2025-07-30,2025,2025-07,Adidas Running (likely),,5.008,0:36:35,2195.0,7:18,438.3,144.0,,,,,14.0,13.0,
+R0253,2025-08-13,2025,2025-08,Adidas Running (likely),,6.266,0:45:01,2701.0,7:11,431.1,146.0,,,,,37.0,41.0,
+R0254,2025-08-14,2025,2025-08,Adidas Running (likely),,6.016,0:40:19,2419.0,6:42,402.1,157.0,,,,,20.0,22.0,
+R0255,2025-08-15,2025,2025-08,Adidas Running (likely),,6.158,0:42:05,2525.0,6:50,410.0,157.0,,,,,19.0,21.0,
+R0256,2025-08-25,2025,2025-08,Adidas Running (likely),,6.295,0:43:03,2583.0,6:50,410.3,158.0,,,,,10.0,0.0,
+R0257,2025-08-26,2025,2025-08,Adidas Running (likely),,7.167,0:47:18,2838.0,6:36,396.0,161.0,,,,,30.0,27.0,
+R0258,2025-08-28,2025,2025-08,Adidas Running (likely),,8.805,1:00:01,3601.0,6:49,409.0,157.0,,,,,77.0,79.0,
+R0259,2025-09-02,2025,2025-09,Adidas Running (likely),,6.161,0:41:51,2511.0,6:48,407.6,159.0,,,,,17.0,14.0,
+R0260,2025-09-03,2025,2025-09,Adidas Running (likely),,5.226,0:35:17,2117.0,6:45,405.1,161.0,,,,,11.0,7.0,
+R0261,2025-09-08,2025,2025-09,Adidas Running (likely),,6.017,0:40:30,2430.0,6:44,403.9,159.0,,,,,15.0,13.0,
+R0262,2025-09-09,2025,2025-09,Adidas Running (likely),,5.009,0:32:18,1938.0,6:27,386.9,158.0,,,,,15.0,13.0,
+R0263,2025-09-10,2025,2025-09,Adidas Running (likely),,5.119,0:34:51,2091.0,6:48,408.5,150.0,,,,,15.0,13.0,
+R0264,2025-09-13,2025,2025-09,Adidas Running (likely),,9.127,1:00:01,3601.0,6:34,394.5,159.0,,,,,37.0,35.0,
+R0265,2025-09-15,2025,2025-09,Adidas Running (likely),,4.374,0:30:59,1859.0,7:05,425.0,158.0,,,,,16.0,14.0,
+R0266,2025-09-19,2025,2025-09,Adidas Running (likely),,6.077,0:40:53,2453.0,6:44,403.7,159.0,,,,,30.0,26.0,
+R0267,2025-09-20,2025,2025-09,Adidas Running (likely),,6.169,0:38:28,2308.0,6:14,374.1,165.0,,,,,,,
+R0270,2025-11-05,2025,2025-11,Zepp,,5.0,0:35:54,2154.0,7:11,430.8,,,,,,,,
+R0271,2025-11-06,2025,2025-11,Zepp,,6.5,0:43:02,2582.0,6:37,397.2,,,,,,,,
+R0272,2025-11-07,2025,2025-11,Zepp,,6.69,0:45:00,2700.0,6:44,403.6,,,,,,,,
+R0273,2025-11-10,2025,2025-11,Zepp,,6.97,0:45:18,2718.0,6:30,390.0,,,,,,,,
+R0274,2025-11-11,2025,2025-11,Zepp,,7.66,0:50:01,3001.0,6:32,391.8,,,,,,,,
+R0275,2025-11-13,2025,2025-11,Zepp,,8.899,1:00:03,3603.0,6:45,404.9,,,,,,,,
+R0276,2025-11-14,2025,2025-11,Zepp,,9.173,1:00:03,3603.0,6:33,392.8,,,,,,,,
+R0277,2025-11-17,2025,2025-11,Zepp,,7.02,0:45:28,2728.0,6:29,388.6,,,,,,,,
+R0278,2025-11-18,2025,2025-11,Zepp,,7.88,0:50:00,3000.0,6:21,380.7,,,,,,,,
+R0279,2025-11-24,2025,2025-11,Zepp,,9.49,1:01:00,3660.0,6:26,385.7,,,,,,,,
+R0280,2025-11-26,2025,2025-11,Zepp,,9.8,1:00:00,3600.0,6:07,367.3,,,,,,,,
+R0281,2025-12-01,2025,2025-12,Zepp,,7.93,0:50:00,3000.0,6:18,378.3,,158.0,,,,,,
+R0282,2025-12-02,2025,2025-12,Zepp,,7.37,0:45:12,2712.0,6:08,368.0,,162.0,,,,,,
+R0283,2025-12-03,2025,2025-12,Zepp,,6.93,0:45:20,2720.0,6:32,392.5,,162.0,,,,,,
+R0284,2025-12-05,2025,2025-12,Zepp,,7.33,0:45:21,2721.0,6:11,371.2,,163.0,,,,,,
+R0285,2025-12-09,2025,2025-12,Zepp,,9.94,1:04:00,3840.0,6:26,386.3,,,,,,,,
+R0286,2025-12-10,2025,2025-12,Zepp,,8.85,1:00:08,3608.0,6:48,407.7,,,,,,,,
+R0287,2025-12-11,2025,2025-12,Zepp,,7.27,0:45:06,2706.0,6:12,372.2,,,,,,,,
+R0288,2025-12-13,2025,2025-12,Zepp,,9.65,1:05:13,3913.0,6:46,405.5,,,,,,,,
+R0289,2025-12-18,2025,2025-12,Zepp,,9.59,1:05:07,3907.0,6:47,407.4,,,,,,,,
+R0290,2025-12-22,2025,2025-12,Zepp,,9.7,1:05:13,3913.0,6:43,403.4,,,,,,,,
+R0291,2025-12-23,2025,2025-12,Zepp,,8.85,1:00:11,3611.0,6:48,408.0,,,,,,,,
+R0292,2025-12-30,2025,2025-12,Zepp,,5.03,0:31:15,1875.0,6:13,372.8,,,,,,,,
+R0293,2026-01-02,2026,2026-01,Zepp,,9.57,1:05:12,3912.0,6:49,408.8,,,,,,,,
+R0294,2026-01-03,2026,2026-01,Zepp,,9.75,1:05:13,3913.0,6:41,401.3,,,,,,,,
+R0295,2026-01-06,2026,2026-01,Zepp,,5.32,0:32:08,1928.0,6:02,362.4,,,,,,,,
+R0296,2026-01-07,2026,2026-01,Zepp,,9.57,1:05:14,3914.0,6:49,409.0,,,,,,,,
+R0297,2026-01-09,2026,2026-01,Zepp,,8.85,1:00:09,3609.0,6:48,407.8,,,,,,,,
+R0298,2026-01-14,2026,2026-01,Zepp,,8.86,1:00:13,3613.0,6:48,407.8,,,,,,,,
+R0299,2026-01-19,2026,2026-01,Zepp,,8.85,1:00:07,3607.0,6:48,407.6,,,,,,,,
+R0300,2026-01-20,2026,2026-01,Zepp,,8.85,1:00:08,3608.0,6:48,407.7,,,,,,,,
+R0301,2026-01-21,2026,2026-01,Zepp,,8.99,1:00:05,3605.0,6:41,401.0,,,,,,,,
+R0302,2026-01-27,2026,2026-01,Zepp,,8.0,0:53:28,3208.0,6:41,401.0,,,,,,,,
+R0303,2026-01-28,2026,2026-01,Zepp,,9.0,1:00:08,3608.0,6:41,400.9,,,,,,,,
+R0304,2026-01-29,2026,2026-01,Zepp,,7.0,0:43:50,2630.0,6:16,375.7,,,,,,,,
+R0305,2026-02-01,2026,2026-02,Zepp,,7.53,0:50:07,3007.0,6:39,399.3,,,,,,,,
+R0306,2026-02-02,2026,2026-02,Zepp,,8.99,1:00:08,3608.0,6:41,401.3,,,,,,,,
+R0307,2026-02-04,2026,2026-02,Zepp,,6.58,0:40:06,2406.0,6:06,365.7,,,,,,,,
+R0308,2026-02-07,2026,2026-02,Zepp,,9.17,1:00:09,3609.0,6:34,393.6,,,,,,,,
+R0309,2026-02-08,2026,2026-02,Zepp,,8.98,1:00:21,3621.0,6:43,403.2,,,,,,,,
+R0310,2026-02-10,2026,2026-02,Zepp,,6.44,0:40:03,2403.0,6:13,373.1,,,,,,,,
+R0311,2026-02-15,2026,2026-02,Zepp,,9.03,1:00:06,3606.0,6:39,399.3,,,,,,,,
+R0312,2026-02-16,2026,2026-02,Zepp,,9.19,1:00:11,3611.0,6:33,392.9,,,,,,,,
+R0313,2026-02-18,2026,2026-02,Zepp,,7.39,0:45:11,2711.0,6:07,366.8,,,,,,,,
+R0314,2026-10-02,2026,2026-10,Garmin,Mississauga Running,5.1,0:37:38,2258.0,7:23,442.7,159.0,126.0,168.0,397.0,Outdoor,42.0,38.0,
+R0315,2026-10-03,2026,2026-10,Garmin,Mississauga Running,6.23,0:43:13,2593.0,6:56,416.2,163.0,157.0,183.0,529.0,Outdoor,39.0,35.0,
+R0316,2026-10-07,2026,2026-10,Garmin,Mississauga Running,7.16,0:54:00,3240.0,7:32,452.5,157.0,155.0,194.0,603.0,Outdoor,52.0,49.0,
+R0317,2026-12-04,2026,2026-12,Garmin,Treadmill Running,1.1,0:13:01,781.0,11:50,710.0,114.0,108.0,130.0,77.0,Treadmill,,,
+R0318,2026-12-05,2026,2026-12,Garmin,Treadmill Running,4.11,0:35:06,2106.0,8:32,512.4,149.0,135.0,183.0,326.0,Treadmill,,,
+R0319,2026-12-06,2026,2026-12,Garmin,Treadmill Running,5.28,0:50:01,3001.0,9:28,568.4,132.0,151.0,178.0,555.0,Treadmill,,,
+R0320,2026-12-12,2026,2026-12,Garmin,Treadmill Running,5.16,0:50:03,3003.0,9:42,582.0,136.0,152.0,178.0,549.0,Treadmill,,,
+R0321,2026-12-14,2026,2026-12,Garmin,Treadmill Running,6.6,1:00:02,3602.0,9:06,545.8,138.0,151.0,183.0,649.0,Treadmill,,,
+R0322,2026-12-16,2026,2026-12,Garmin,Treadmill Running,6.8,1:00:22,3622.0,8:53,532.6,137.0,151.0,181.0,659.0,Treadmill,,,</script>
+<script id="otherData" type="text/plain">date,start_time,activity,title,duration,distance_km,calories,avg_hr_bpm,max_hr_bpm,steps,source
+2026-12-05,14:05,Indoor Rowing,Indoor Rowing,0:05:01,,68,162,184,,Garmin
+2026-12-05,13:13,Indoor Cycling,Indoor Cycling,0:10:02,,56,105,135,,Garmin
+2026-12-04,08:27,Indoor Rowing,Indoor Rowing,0:03:11,,31,133,156,,Garmin
+2026-12-04,07:54,Indoor Cycling,Indoor Cycling,0:10:00,,30,85,102,,Garmin
+2026-11-09,11:42,Pilates,Stretch & Flex,0:14:11,,59,94,123,90.0,Garmin
+2026-11-01,11:27,Cricket,Mississauga Cricket,3:38:15,5.71,1105,112,175,6120.0,Garmin
+2026-10-19,09:30,Strength Training,Total Body Circuit 2,0:31:10,,144,100,139,158.0,Garmin
+2026-10-18,11:38,Cricket,Mississauga Cricket,3:17:32,5.99,1149,124,175,6696.0,Garmin
+2026-10-12,12:43,Cricket,Mississauga Cricket,1:50:46,2.74,470,102,157,2936.0,Garmin
+2026-10-04,11:25,Cricket,Mississauga Cricket,2:51:27,4.74,864,110,165,5010.0,Garmin
+2026-09-27,10:42,Cricket,Mississauga Cricket,3:50:38,5.27,1172,110,163,5480.0,Garmin</script>
+<script>
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function parseCSV(t){
+  const rows=[];let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true; else if(c==','){r.push(f);f=''} else if(c=='\n'){r.push(f);rows.push(r);r=[];f=''} else if(c!='\r')f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}
+  const h=rows.shift();return rows.filter(x=>x.length>1).map(x=>Object.fromEntries(h.map((k,i)=>[k,x[i]])));
+}
+const num=v=>v===''||v==null?null:+v;
+const fmtPace=s=>{if(!s)return'–';s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const fmtH=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
+const fmtDate=d=>d.toLocaleDateString('en-CA',{year:'numeric',month:'short',day:'numeric'});
+const typeOf=r=>r.run_type||'Not recorded';
+const TYPES=[['Not recorded','--s3'],['Outdoor','--s1'],['Treadmill','--s2']];
+const tcol=t=>css(TYPES.find(x=>x[0]==t)[1]);
+
+async function load(f,id){try{const r=await fetch(f,{cache:'no-store'});if(r.ok)return parseCSV(await r.text())}catch(e){}return parseCSV(document.getElementById(id).textContent.trim()+'\n')}
+
+let RUNS=[],OTHER=[],sel='All',sortDesc=true,charts={};
+(async()=>{
+  RUNS=(await load('runs_clean.csv','runsData')).map(r=>({...r,d:new Date(r.date+'T12:00:00'),km:+r.distance_km,sec:+r.duration_s,pace:+r.pace_s_per_km,hr:num(r.avg_hr_bpm),yr:+r.year})).sort((a,b)=>a.d-b.d);
+  OTHER=await load('other_activities.csv','otherData');
+  const years=[...new Set(RUNS.map(r=>r.yr))];
+  const fl=document.getElementById('filters');
+  ['All',...years].forEach(y=>{const b=document.createElement('button');b.className='chip'+(y==sel?' on':'');b.textContent=y=='All'?'All years':y;
+    b.onclick=()=>{sel=y;[...fl.querySelectorAll('.chip')].forEach(c=>c.classList.toggle('on',c==b));render()};fl.appendChild(b)});
+  Chart.defaults.font.family='Nunito, sans-serif';Chart.defaults.font.size=12;Chart.defaults.color=css('--ink2');
+  document.getElementById('paceLegend').innerHTML=TYPES.filter(([t])=>RUNS.some(r=>typeOf(r)==t)).map(([t,v])=>`<span><i style="background:${css(v)}"></i>${t=='Not recorded'?'Outdoor / indoor not recorded':t}</span>`).join('')+`<span><i style="background:${css('--ink')};border-radius:2px;height:3px;width:16px"></i>10-run average (breaks during long pauses)</span>`;
+  const first=RUNS[0].d,last=RUNS[RUNS.length-1].d;
+  document.getElementById('foot').innerHTML=`${RUNS.length} runs from ${fmtDate(first)} to ${fmtDate(last)} · Nike Run Club, Adidas Running, Zepp and Garmin · Built with love and sweat 🧡`;
+  renderOther();render();
+})();
+
+function sub(){return sel=='All'?RUNS:RUNS.filter(r=>r.yr==sel)}
+function tile(emoji,lbl,val,unit,subt){return`<div class="tile"><span class="emoji">${emoji}</span><div class="lbl">${lbl}</div><div class="val">${val}<small>${unit||''}</small></div><div class="sub">${subt||''}</div></div>`}
+
+function render(){
+  const R=sub(),km=R.reduce((a,r)=>a+r.km,0),sec=R.reduce((a,r)=>a+r.sec,0);
+  const longest=R.reduce((a,r)=>r.km>a.km?r:a,R[0]);
+  const days=new Set(RUNS.map(r=>r.date));
+    document.getElementById('heroLine').textContent=sel=='All'?`${Math.round(km).toLocaleString()} km and ${R.length} runs since 2019. That's farther than Toronto to Halifax! 🎉`:`${sel}: ${Math.round(km).toLocaleString()} km across ${R.length} runs. Keep shining ☀️`;
+  // best month
+  const bym={};R.forEach(r=>{bym[r.month]=(bym[r.month]||0)+r.km});const bm=Object.entries(bym).sort((a,b)=>b[1]-a[1])[0];
+  const bmLbl=bm?new Date(bm[0]+'-15').toLocaleDateString('en-CA',{month:'short',year:'numeric'}):'';
+  document.getElementById('tiles').innerHTML=
+    tile('🏃','Distance',Math.round(km).toLocaleString(),'km',`${(km/R.length).toFixed(1)} km per run`)+
+    tile('🗓️','Runs',R.length,'',sel=='All'?`over ${new Set(RUNS.map(r=>r.yr)).size} active years`:`${new Set(R.map(r=>r.month)).size} active months`)+
+    tile('⏱️','Time on feet',Math.round(sec/3600),'h',`${Math.round(sec/60/R.length)} min per run`)+
+    tile('⚡','Average pace',fmtPace(sec/km),'/km','all runs combined')+
+    tile('🏔️','Longest run',longest.km.toFixed(1),'km',fmtDate(longest.d))+
+    tile('🌟','Biggest month',bm?Math.round(bm[1]):'–','km',bmLbl);
+  volume(R);dist(R);pace(R);heat(R);pbs(R);hr(R);log(R);
+}
+
+function mk(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg)}
+const baseOpts=()=>({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:css('--ink'),titleColor:css('--bg'),bodyColor:css('--bg'),padding:10,cornerRadius:10,displayColors:false}},
+  scales:{x:{grid:{display:false},border:{color:css('--line')}},y:{grid:{color:css('--grid')},border:{display:false},beginAtZero:true}}});
+
+function volume(R){
+  let labels,vals,meta;
+  if(sel=='All'){const ys=[...new Set(RUNS.map(r=>r.yr))];const all=[];for(let y=ys[0];y<=ys[ys.length-1];y++)all.push(y);
+    labels=all.map(String);meta=all.map(y=>RUNS.filter(r=>r.yr==y));
+    document.getElementById('volTitle').textContent='Kilometres by year';document.getElementById('volNote').textContent='Hover a bar for runs and time. Pick a year above to see its months.';}
+  else{labels=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];meta=labels.map((_,i)=>R.filter(r=>r.d.getMonth()==i));
+    document.getElementById('volTitle').textContent=`Kilometres by month, ${sel}`;document.getElementById('volNote').textContent='Hover a bar for runs and time.';}
+  vals=meta.map(a=>+a.reduce((s,r)=>s+r.km,0).toFixed(1));
+  const o=baseOpts();o.plugins.tooltip.callbacks={label:c=>{const a=meta[c.dataIndex];return a.length?[`${vals[c.dataIndex]} km`,`${a.length} runs · ${Math.round(a.reduce((s,r)=>s+r.sec,0)/3600)} h`]:'No runs'}};
+  o.scales.y.title={display:true,text:'km'};
+  mk('volChart',{type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:css('--s1'),borderRadius:{topLeft:6,topRight:6},borderSkipped:'bottom',maxBarThickness:46}]},options:o});
+}
+function dist(R){
+  const bins=[[0,3,'Under 3'],[3,5,'3–5'],[5,7,'5–7'],[7,9,'7–9'],[9,11,'9–11'],[11,13,'11–13'],[13,99,'13+']];
+  const vals=bins.map(([a,b])=>R.filter(r=>r.km>=a&&r.km<b).length);
+  const o=baseOpts();o.plugins.tooltip.callbacks={title:c=>`${c[0].label} km`,label:c=>`${c.raw} runs`};o.scales.x.title={display:true,text:'km per run'};o.scales.y.title={display:true,text:'runs'};
+  mk('distChart',{type:'bar',data:{labels:bins.map(b=>b[2]),datasets:[{data:vals,backgroundColor:css('--s1'),borderRadius:{topLeft:6,topRight:6},borderSkipped:'bottom',maxBarThickness:46}]},options:o});
+}
+function pace(R){
+  const ds=TYPES.filter(([t])=>R.some(r=>typeOf(r)==t)).map(([t,v])=>({type:'scatter',label:t,data:R.filter(r=>typeOf(r)==t).map(r=>({x:+r.d,y:r.pace/60,r})),
+    backgroundColor:css(v),borderColor:css('--card'),borderWidth:1.5,pointRadius:4.5,pointHoverRadius:7}));
+  const avg=[];R.forEach((r,i)=>{if(i&&(r.d-R[i-1].d)/864e5>60)avg.push({x:+r.d-1,y:null});const w=R.slice(Math.max(0,i-9),i+1).filter(x=>(r.d-x.d)/864e5<=60);avg.push({x:+r.d,y:w.reduce((a,x)=>a+x.sec,0)/w.reduce((a,x)=>a+x.km,0)/60})});
+  ds.push({type:'line',label:'10-run average',data:avg,borderColor:css('--ink'),borderWidth:2,pointRadius:0,tension:.3,spanGaps:false});
+  const ys=R.map(r=>r.pace/60);const o=baseOpts();
+  o.interaction={mode:'nearest',intersect:false};
+  o.plugins.tooltip.callbacks={title:c=>fmtDate(new Date(c[0].raw.x)),label:c=>c.raw.r?[`${c.raw.r.km.toFixed(2)} km in ${fmtH(c.raw.r.sec)}`,`${fmtPace(c.raw.r.pace)} /km · ${typeOf(c.raw.r)}`]:`10-run avg ${fmtPace(c.raw.y*60)} /km`};
+  o.plugins.tooltip.filter=(c)=>true;
+  o.scales.x={type:'linear',grid:{display:false},border:{color:css('--line')},afterBuildTicks:ax=>{const t=[];const a=new Date(ax.min),b=new Date(ax.max);if(sel=='All'){for(let y=a.getFullYear()+1;y<=b.getFullYear();y++)t.push({value:+new Date(y,0,1)})}else{for(let m=0;m<12;m++){const v=+new Date(sel,m,1);if(v>=ax.min&&v<=ax.max)t.push({value:v})}}ax.ticks=t},
+    ticks:{autoSkip:false,callback:v=>new Date(v).toLocaleDateString('en-CA',sel=='All'?{year:'numeric'}:{month:'short'})}};
+  if(sel!='All'){o.scales.x.min=+new Date(sel,0,1);o.scales.x.max=+new Date(sel,11,31)}
+  o.scales.y={reverse:true,grid:{color:css('--grid')},border:{display:false},min:Math.floor(Math.min(...ys)-.2),max:Math.ceil(Math.max(...ys)+.2),title:{display:true,text:'min per km (faster ↑)'},ticks:{callback:v=>fmtPace(v*60)}};
+  mk('paceChart',{data:{datasets:ds},options:o});
+}
+function heat(R){
+  const yr=sel=='All'?RUNS[RUNS.length-1].yr:sel;
+  document.getElementById('heatTitle').textContent=`Running calendar, ${yr}`;
+  const byDay={};RUNS.filter(r=>r.yr==yr).forEach(r=>{byDay[r.date]=(byDay[r.date]||0)+r.km});
+  const start=new Date(yr,0,1);start.setDate(start.getDate()-start.getDay());
+  const end=new Date(yr,11,31);const h=document.getElementById('heat');h.innerHTML='';
+  const lvl=k=>k==0?0:k<4?1:k<7?2:k<10?3:4;const mo=document.getElementById('heatMonths');mo.innerHTML='';
+  let col=0,lastM=-1;
+  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
+    const key=d.toISOString().slice(0,10).replace(/T.*/,'');const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const c=document.createElement('div');const k=byDay[iso]||0;
+    if(d.getFullYear()!=yr){c.style.visibility='hidden'}else{c.style.background=css(`--h${lvl(k)}`);c.title=`${fmtDate(d)}: ${k?k.toFixed(2)+' km':'rest day'}`;
+      if(d.getDay()==0||d.getDate()==1){if(d.getMonth()!=lastM&&d.getDate()<=7){lastM=d.getMonth();const s=document.createElement('span');s.style.left=(col*17)+'px';s.textContent=d.toLocaleDateString('en-CA',{month:'short'});mo.appendChild(s)}}}
+    h.appendChild(c);if(d.getDay()==6)col++;
+  }
+}
+function pbs(R){
+  const best=(min)=>{const c=R.filter(r=>r.km>=min);return c.length?c.reduce((a,r)=>r.pace<a.pace?r:a):null};
+  const card=(t,v,d)=>`<div class="pb"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  const b5=best(5),b10=best(10),lg=R.reduce((a,r)=>r.sec>a.sec?r:a,R[0]);
+  // weekly streak
+  const wk=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x.toISOString().slice(0,10)};
+  const weeks=[...new Set(R.map(r=>wk(r.d)))].sort();let bestS=0,cur=0,prev=null;
+  weeks.forEach(w=>{cur=prev&&(new Date(w)-new Date(prev))/864e5==7?cur+1:1;bestS=Math.max(bestS,cur);prev=w});
+  let h=card('🥇 Fastest 5K+ run',b5?fmtPace(b5.pace)+' /km':'–',b5?`${b5.km.toFixed(2)} km · ${fmtDate(b5.d)}`:'No 5K+ runs')+
+    card('🏅 Fastest 10K+ run',b10?fmtPace(b10.pace)+' /km':'–',b10?`${b10.km.toFixed(2)} km · ${fmtDate(b10.d)}`:'No 10K+ runs')+
+    card('⏳ Longest time out',fmtH(lg.sec),`${lg.km.toFixed(2)} km · ${fmtDate(lg.d)}`)+
+    card('🔥 Best weekly streak',bestS+' weeks','running at least once each week');
+  if(sel=='All')h+=card('🏆 Nike Run Club bests','5K 22:49 · 10K 49:02','Split times from the app, 2019–2024');
+  document.getElementById('pbs').innerHTML=h;
+}
+function hr(R){
+  const H=R.filter(r=>r.hr);document.getElementById('hrCard').style.display=H.length?'':'none';if(!H.length)return;
+  const o=baseOpts();o.scales.y.beginAtZero=false;o.scales.y.title={display:true,text:'bpm'};
+  o.plugins.tooltip.callbacks={title:c=>fmtDate(H[c[0].dataIndex].d),label:c=>{const r=H[c.dataIndex];return[`${r.hr} bpm avg${r.max_hr_bpm?' · max '+r.max_hr_bpm:''}`,`${r.km.toFixed(2)} km at ${fmtPace(r.pace)} /km · ${typeOf(r)}`]}};
+  mk('hrChart',{type:'line',data:{labels:H.map(r=>r.d.toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'2-digit'})),datasets:[{data:H.map(r=>r.hr),borderColor:css('--s2'),backgroundColor:css('--s2'),borderWidth:2,pointRadius:4,pointBorderColor:css('--card'),pointBorderWidth:1.5,tension:0}]},options:o});
+}
+function log(R){
+  const L=[...R].sort((a,b)=>sortDesc?b.d-a.d:a.d-b.d);
+  document.getElementById('logCount').textContent=`${R.length} runs.`;
+  document.getElementById('sortBtn').textContent=sortDesc?'Newest first ↓':'Oldest first ↑';
+  document.querySelector('#log tbody').innerHTML=L.map(r=>`<tr><td>${fmtDate(r.d)}</td><td class="num">${r.km.toFixed(2)}</td><td class="num">${fmtH(r.sec)}</td><td class="num">${fmtPace(r.pace)}</td><td class="num">${r.hr||'–'}</td><td>${r.run_type||'–'}</td><td><span class="badge">${r.source.replace(' (export PDF)','').replace(' (likely)','')}</span></td></tr>`).join('');
+}
+document.getElementById('sortBtn').onclick=()=>{sortDesc=!sortDesc;log(sub())};
+function renderOther(){
+  const em={'Cricket':'🏏','Indoor Rowing':'🚣','Indoor Cycling':'🚴','Strength Training':'🏋️','Pilates':'🧘'};
+  const g={};OTHER.forEach(o=>{const a=o.activity;g[a]=g[a]||{n:0,s:0,cal:0};g[a].n++;const p=o.duration.split(':').map(Number);g[a].s+=p[0]*3600+p[1]*60+p[2];g[a].cal+=+o.calories||0});
+  document.getElementById('acts').innerHTML=Object.entries(g).sort((a,b)=>b[1].s-a[1].s).map(([a,v])=>`<div class="act"><div class="e">${em[a]||'💪'}</div><div class="n">${v.n}×</div><div class="k">${a}<br>${fmtH(v.s)} · ${Math.round(v.cal).toLocaleString()} cal</div></div>`).join('');
+}
+</script>
+</body>
+</html>

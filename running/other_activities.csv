@@ -1,0 +1,12 @@
+date,start_time,activity,title,duration,distance_km,calories,avg_hr_bpm,max_hr_bpm,steps,source
+2026-12-05,14:05,Indoor Rowing,Indoor Rowing,0:05:01,,68,162,184,,Garmin
+2026-12-05,13:13,Indoor Cycling,Indoor Cycling,0:10:02,,56,105,135,,Garmin
+2026-12-04,08:27,Indoor Rowing,Indoor Rowing,0:03:11,,31,133,156,,Garmin
+2026-12-04,07:54,Indoor Cycling,Indoor Cycling,0:10:00,,30,85,102,,Garmin
+2026-11-09,11:42,Pilates,Stretch & Flex,0:14:11,,59,94,123,90.0,Garmin
+2026-11-01,11:27,Cricket,Mississauga Cricket,3:38:15,5.71,1105,112,175,6120.0,Garmin
+2026-10-19,09:30,Strength Training,Total Body Circuit 2,0:31:10,,144,100,139,158.0,Garmin
+2026-10-18,11:38,Cricket,Mississauga Cricket,3:17:32,5.99,1149,124,175,6696.0,Garmin
+2026-10-12,12:43,Cricket,Mississauga Cricket,1:50:46,2.74,470,102,157,2936.0,Garmin
+2026-10-04,11:25,Cricket,Mississauga Cricket,2:51:27,4.74,864,110,165,5010.0,Garmin
+2026-09-27,10:42,Cricket,Mississauga Cricket,3:50:38,5.27,1172,110,163,5480.0,Garmin
